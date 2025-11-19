@@ -191,6 +191,21 @@ footer {
   white-space: nowrap;
 }
 
+.participant-remove {
+  margin-left: auto;
+  background: transparent;
+  border: none;
+  color: #c62828;
+  cursor: pointer;
+  font-size: 16px;
+  padding: 4px;
+  border-radius: 4px;
+}
+
+.participant-remove:hover {
+  background: rgba(198, 40, 40, 0.06);
+}
+
 /* subtle hint when there are no participants */
 .no-participants {
   margin-top: 8px;

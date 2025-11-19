@@ -20,6 +20,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
       // Clear loading message
       activitiesList.innerHTML = "";
+      // Reset activity select so we don't accumulate duplicate options on refresh
+      activitySelect.innerHTML = '<option value="">-- Select an activity --</option>';
 
       // Populate activities list
       Object.entries(activities).forEach(([name, details]) => {
@@ -44,7 +46,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
         activitiesList.appendChild(activityCard);
 
-        // populate participants list (pretty items with avatar + label)
+        // populate participants list (pretty items with avatar + label + remove button)
         const participantsList = activityCard.querySelector(".participants-list");
         const noParticipantsP = activityCard.querySelector(".no-participants");
 
@@ -61,8 +63,32 @@ document.addEventListener("DOMContentLoaded", () => {
             label.className = "participant-label";
             label.textContent = p;
 
+            // remove button to unregister participant
+            const removeBtn = document.createElement("button");
+            removeBtn.className = "participant-remove";
+            removeBtn.setAttribute("aria-label", `Unregister ${p} from ${name}`);
+            removeBtn.textContent = '🗑️';
+            removeBtn.addEventListener("click", async () => {
+              try {
+                const resp = await fetch(
+                  `/activities/${encodeURIComponent(name)}/participants?email=${encodeURIComponent(p)}`,
+                  { method: "DELETE" }
+                );
+                const json = await resp.json();
+                if (resp.ok) {
+                  // refresh activities to reflect removal
+                  fetchActivities();
+                } else {
+                  console.error("Failed to unregister:", json);
+                }
+              } catch (err) {
+                console.error("Error unregistering:", err);
+              }
+            });
+
             li.appendChild(avatar);
             li.appendChild(label);
+            li.appendChild(removeBtn);
             participantsList.appendChild(li);
           });
           noParticipantsP.style.display = "none";
@@ -101,11 +127,14 @@ document.addEventListener("DOMContentLoaded", () => {
 
       if (response.ok) {
         messageDiv.textContent = result.message;
-        messageDiv.className = "success";
+        messageDiv.className = "message success";
         signupForm.reset();
+
+        // Refresh activities to show the newly registered participant
+        fetchActivities();
       } else {
         messageDiv.textContent = result.detail || "An error occurred";
-        messageDiv.className = "error";
+        messageDiv.className = "message error";
       }
 
       messageDiv.classList.remove("hidden");
@@ -116,7 +145,7 @@ document.addEventListener("DOMContentLoaded", () => {
       }, 5000);
     } catch (error) {
       messageDiv.textContent = "Failed to sign up. Please try again.";
-      messageDiv.className = "error";
+      messageDiv.className = "message error";
       messageDiv.classList.remove("hidden");
       console.error("Error signing up:", error);
     }
