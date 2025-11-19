@@ -6,6 +6,14 @@ document.addEventListener("DOMContentLoaded", () => {
 
   // Function to fetch activities from API
   async function fetchActivities() {
+    // helper to build initials for avatars
+    function getInitials(email) {
+      const local = (email || "").split("@")[0];
+      const parts = local.replace(/[^a-zA-Z0-9.]/g, " ").split(/[.\s_]+/).filter(Boolean);
+      const initials = parts.slice(0, 2).map(p => p[0].toUpperCase()).join("");
+      return initials || (email ? email[0].toUpperCase() : "?");
+    }
+
     try {
       const response = await fetch("/activities");
       const activities = await response.json();
@@ -20,14 +28,47 @@ document.addEventListener("DOMContentLoaded", () => {
 
         const spotsLeft = details.max_participants - details.participants.length;
 
+        // render card with a participants section (empty UL will be filled below)
         activityCard.innerHTML = `
           <h4>${name}</h4>
           <p>${details.description}</p>
           <p><strong>Schedule:</strong> ${details.schedule}</p>
           <p><strong>Availability:</strong> ${spotsLeft} spots left</p>
+
+          <div class="participants-section">
+            <h5>Participants</h5>
+            <ul class="participants-list" aria-label="Participants for ${name}"></ul>
+            <p class="no-participants">No participants yet</p>
+          </div>
         `;
 
         activitiesList.appendChild(activityCard);
+
+        // populate participants list (pretty items with avatar + label)
+        const participantsList = activityCard.querySelector(".participants-list");
+        const noParticipantsP = activityCard.querySelector(".no-participants");
+
+        if (details.participants && details.participants.length) {
+          details.participants.forEach((p) => {
+            const li = document.createElement("li");
+            li.className = "participant-item";
+
+            const avatar = document.createElement("span");
+            avatar.className = "participant-avatar";
+            avatar.textContent = getInitials(p);
+
+            const label = document.createElement("span");
+            label.className = "participant-label";
+            label.textContent = p;
+
+            li.appendChild(avatar);
+            li.appendChild(label);
+            participantsList.appendChild(li);
+          });
+          noParticipantsP.style.display = "none";
+        } else {
+          noParticipantsP.style.display = "block";
+        }
 
         // Add option to select dropdown
         const option = document.createElement("option");
